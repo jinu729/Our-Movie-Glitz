@@ -21,18 +21,5 @@ export default {
 }
 </script>
 <style scoped>
-.footer{
-    text-align: center;
-    background: #f8f8f8;
-    padding: 20px;
-    margin-top: 50px;
-    /* 언제든 수정 가능 */
-    position: relative;
-    top: 0;
-    width: 100%;
-}
-
-p{
-    margin-bottom: 0;
-}
+.footer{background:#101621;color:#b2bed0;border-top:1px solid #354156;text-align:center;padding:28px 16px;font-size:.8rem;overflow-wrap:anywhere}.footer p{margin:0}
 </style>

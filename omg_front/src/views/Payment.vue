@@ -1,20 +1,20 @@
 <template>
- <main class="payment-page">
+ <main class="omg-cinema"><div class="omg-shell payment-page"><p class="omg-kicker">Reservation · 03</p><ol class="omg-steps"><li>1. 상영 일정</li><li>2. 좌석 선택</li><li aria-current="step">3. 결제</li></ol>
   <h1>예매 확인 · 모의 결제</h1>
   <p>실제 결제 및 카드 정보 입력은 없습니다.</p>
   <p v-if="error" role="alert">{{ error }}</p>
-  <section v-if="ticket">
+  <section v-if="ticket" class="omg-panel">
    <h2>{{ ticket.movie_title }}</h2>
    <p>좌석 {{ ticket.ticket_seat }} · {{ ticket.ticket_cnt }}명</p>
    <p>상영 시간 {{ ticket.ticket_time }}</p>
    <p>예약 상태: {{ labels[ticket.booking_status] || ticket.booking_status }}</p>
    <p v-if="ticket.booking_status==='HOLD'">남은 시간 {{ minutes }}:{{ seconds }}</p>
    <h3>{{ Number(ticket.ticket_total_price).toLocaleString('ko-KR') }}원</h3>
-   <button :disabled="busy || ticket.booking_status!=='HOLD' || remaining===0" @click="act('pay')">모의 결제</button>
+   <button class="omg-primary" :disabled="busy || ticket.booking_status!=='HOLD' || remaining===0" @click="act('pay')">모의 결제</button>
    <button :disabled="busy || ticket.booking_status!=='HOLD'" @click="act('cancel')">예약 취소</button>
   </section>
   <router-link to="/">홈으로</router-link>
- </main>
+ </div></main>
 </template>
 <script>
 import axios from 'axios';
@@ -34,8 +34,5 @@ export default {
 }
 </script>
 <style scoped>
-.payment-page{max-width:680px;margin:40px auto;padding:24px}
-section{border:1px solid #ddd;border-radius:12px;padding:24px;margin:20px 0}
-button{padding:12px 18px;margin:6px;border:1px solid #333;border-radius:6px}
-button:disabled{opacity:.5}
+.payment-page{max-width:780px;min-height:65vh}.payment-page section{margin:24px 0}.payment-page h3{font-size:2rem;margin:24px 0;color:var(--omg-accent)}.payment-page button{margin:4px 8px 4px 0}.payment-page [role=alert]{color:#ffb4ac}@media(max-width:480px){.payment-page button{width:100%;margin:5px 0}}
 </style>

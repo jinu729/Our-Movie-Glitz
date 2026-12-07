@@ -1,7 +1,7 @@
 <template>
-    <div class="moviedetail">
-        <div class="moviecontainer">
-            <div class="moviedetail_title">
+    <div class="moviedetail omg-cinema">
+        <div class="moviecontainer omg-shell">
+            <div class="moviedetail_title omg-panel">
                 <img style="width:200px;" :src="getImagePath(movielist.movie_img0)" alt="영화이미지">
                 <div class="moviedetail_content_title">
                     <div class="detail_title">{{movielist.movie_title}}</div>
@@ -10,8 +10,8 @@
                     <div class="detail_genre"> 장르 : {{movielist.movie_tag}} </div>
                     <div class="detail_age"> 연령 등급: {{movie_age}}</div>
                     <div class="detail_startdate"> 개봉일 : {{movielist.movie_startdate}} </div> 
-                <button class="reservebtn" @click="gotoreserve">예매하기</button>
-                <button class="wishbtn" @click="addwishlist(movielist.movie_no)">♥</button>
+                <button class="reservebtn omg-primary" @click="gotoreserve">예매하기</button>
+                <button class="wishbtn" aria-label="찜하기" @click="addwishlist(movielist.movie_no)">♥</button>
                 </div>
             </div>
             <div class="movie_title">
@@ -30,8 +30,8 @@
                 <img :src="getMovieImg(img)" alt="영화 이미지">
             </div>
                     </div>
-                    <button class="prev" @click="prevSlide">❮</button>
-                    <button class="next" @click="nextSlide">❯</button>
+                    <button class="prev" aria-label="이전 스틸컷" @click="prevSlide">❮</button>
+                    <button class="next" aria-label="다음 스틸컷" @click="nextSlide">❯</button>
                     </div>
             </div>
             <div class="moviedetail_review">
@@ -364,257 +364,5 @@ export default {
 </script>
 
 <style scoped>
-h2{
-    margin-bottom: 50px;
-    text-align: left;
-}
-.moviedetail{
-    width: 100%;
-    min-height: 100vh; /* 뷰포트 전체 높이 */
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between; /* 콘텐츠와 푸터 사이 공간 분배 */
-}
-.moviedetail_title{
-    width:70%;
-    margin:0 auto;
-    margin-top:30px;
-    padding-bottom: 50px;
-    display: flex;
-    /* border-bottom:1px solid #ccc; */
-}
-.moviedetail_content_title{
-    width:70%;
-    margin-left: 70px;
-    margin-top: 20px;
-    font-size:20px;
-
-}
-.movie_title{
-    width:50%;
-    display: block;
-    margin: 0 auto;
-}
-h1{
-    /* width:56%; */
-    margin-left:10px;
-    text-align: left;
-}
-.movie_img{
-    width:50%;
-    display: block;
-    margin: 0 auto;
-    margin-top:50px;
-}
-
-.detail_title{
-    width:100%;
-    font-size:36px;
-    border-bottom: 1px solid #ccc;
-    padding-bottom: 20px;
-}
-.detail_director{
-    margin-top:35px;
-}
-
-.moviedetail_content{
-    display: flex;
-    font-size:24px;
-    width:50%;
-    margin: 0 auto;
-    margin-top: 30px;
-    padding: 10px;
-    padding-bottom:30px;
-    height: 100%;
-    border-bottom: 1px solid #ccc;
-    /* margin-left:1050px; */
-    
-}
-
-.moviedetail_content img{
-    width:250px;
-    height: auto;
-    margin: 0 auto;
-    /* margin-right: 5px; */
-    margin-bottom: 20px;
-}
-.slider {
-  position: relative;
-  width: 250px; /* 3개의 이미지(250px * 3) */
-  overflow: hidden;
-  margin: 0 auto; /* 가운데 정렬 */
-}
-
-.slides {
-  display: flex;
-  transition: transform 0.5s ease-in-out;
-   /* justify-content: center; */
-}
-
-.slide {
-  min-width: 250px;
-  box-sizing: border-box;
-}
-
-.slide img {
-  /* width: 100%; */
-  height: auto;
-}
-
-.prev, .next {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  background-color: rgba(0, 0, 0, 0.5);
-  color: white;
-  border: none;
-  padding: 10px;
-  cursor: pointer;
-  z-index: 100;
-  font-size: 18px;
-}
-
-.prev {
-  left: 10px;
-}
-
-.next {
-  right: 10px;
-}
-
-.prev.disabled, .next.disabled {
-  background-color: rgba(0, 0, 0, 0.2);
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
-.prev:disabled, .next:disabled {
-  pointer-events: none;
-}
-.moviedetail_review{
-    display: flex;
-    font-size:24px;
-    width:49%;
-    margin: 0 auto;
-    margin-top: 50px;
-    height: 100%;
-    /* margin-left:1050px; */
-    
-}
-
-/*버튼*/
-.reservebtn{
-    width:200px;
-    margin-top:5px;
-    margin-right:10px;
-    padding: 5px;
-    color:white;
-    border: 1px solid rgb(255, 150, 150);
-    border-radius: 15px;
-    background-color: rgb(255, 85, 85);
-}
-.reservebtn:hover{
-    width:200px;
-    margin-top:5px;
-    margin-right:10px;
-    padding: 5px;
-    color:rgb(255, 77, 77);
-    border: 1px solid rgb(255, 150, 150);
-    border-radius: 15px;
-    background-color: rgb(255, 220, 220);
-}
-.wishbtn{
-    width:50px;
-    margin-top:5px;
-    margin-right:10px;
-    padding: 5px;
-    color:red;
-    border: 1px solid rgb(255, 150, 150);
-    border-radius: 50px;
-    background-color: rgb(255, 255, 255);
-}
-.wishbtn:hover{
-    width:50px;
-    margin-top:5px;
-    margin-right:10px;
-    padding: 5px;
-    color:rgb(255, 255, 255);
-    border: 1px solid rgb(255, 255, 255);
-    border-radius: 50px;
-    background-color: rgb(255, 150, 150);
-}
-
-/*후기*/
-.moviedetail_review{
-    display: block;
-    margin-bottom: 300px;
-}
-.review_content{
-    position: relative;
-}
-.review_container{
-    position: relative;
-    width:100%;
-}
-.review_comment{
-    float: left;
-    width:50%;
-    border:1px solid #ccc;
-    padding: 15px;
-}
-.review_profile{
-    float: left;
-    padding: 0 20px;
-}
-.writer_name{
-    float: left;
-    font-size:20px;
-    padding: 0 10px 0 0;
-}
-.writer_rate{
-    font-size:20px;
-}
-.writer_date{
-    float: left;
-    font-size:16px;
-    /* background-color: aqua; */
-    padding-top:100px;
-}
-.writer_like{
-    float:left;
-    padding-top:99px;
-    padding-left:5px;
-    cursor: pointer;
-    font-size:16px;
-}
-.writer_report{
-    float:right;
-    font-size:18px;
-    cursor: pointer;
-    /* background-color: chartreuse; */
-}
-.comment{
-    position:absolute;
-    padding-left:70px;
-    width:40%;
-    height: 25%;
-    font-size:18px;
-}
-/*별점 */
-.star-rating {
-    display: flex;
-    /* direction: rtl; */
-    font-size: 20px;
-}
-
-.star {
-    color: #ccc;
-    /* cursor: pointer; */
-}
-
-.star.filled {
-    color: gold;
-}
-
-/* explanation */
+.moviecontainer{width:100%}.moviedetail_title{display:grid;grid-template-columns:minmax(120px,240px) minmax(0,1fr);gap:24px;align-items:start}.moviedetail_title>img{width:100%!important;aspect-ratio:2/3;object-fit:cover;border-radius:12px}.detail_title{font-size:clamp(1.6rem,4vw,2.6rem);font-weight:800;margin-bottom:16px}.moviedetail_content_title>div:not(.detail_title){color:var(--omg-muted);margin:8px 0;overflow-wrap:anywhere}.reservebtn,.wishbtn{margin:16px 8px 0 0}.movie_title,.movie_img,.moviedetail_review{margin-top:36px}.moviedetail_content{background:var(--omg-panel);border-radius:14px;padding:20px;overflow-wrap:anywhere}.slider{position:relative;overflow:hidden}.slides{display:flex;transition:transform .25s;gap:0}.slide{flex:0 0 250px;padding:0 8px}.slide img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}.prev,.next{position:absolute;top:35%;z-index:1}.prev{left:4px}.next{right:4px}.review_container,.writer_info{padding:0;list-style:none;margin:0}.review_comment{display:flex;gap:16px;background:var(--omg-panel);border:1px solid var(--omg-border);padding:20px;border-radius:12px;margin:12px 0}.review_detail{min-width:0;flex:1}.writer_info{display:flex;gap:10px;flex-wrap:wrap}.comment{width:100%;overflow-wrap:anywhere}.star{color:#62718a}.star.filled{color:var(--omg-accent)}.writer_report,.writer_like{cursor:pointer}@media(max-width:520px){.moviedetail_title{grid-template-columns:1fr}.moviedetail_title>img{max-width:180px;margin:auto}.review_comment{padding:12px;gap:8px}}
 </style>

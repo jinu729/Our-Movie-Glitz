@@ -1,82 +1,15 @@
 <template>
-    <header>
-        <div class="wrap">
-            <div class="logo" v-if="this.user.user_auth !== 1 && this.user.user_auth !== 0">
-                <h1>
-                    <router-link to="/">
-                        <img class="img1" src="../images/logo5.png" alt="">
-                    </router-link>
-                </h1>
-                <span>Our Movie Glitz</span>
-            </div>
-            <div class="logo" v-if="this.user.user_auth === 1">
-                <h1>
-                    <router-link to="/">
-                        <img class="img1" src="../images/logo5.png" alt="">
-                    </router-link>
-                </h1>
-                <span>Our Movie Glitz</span>
-            </div>
-            <div class="logo" v-if="this.user.user_auth === 0">
-                <h1>
-                    <router-link to="/admin">
-                        <img class="img1" src="../images/logo5.png" alt="">
-                    </router-link>
-                </h1>
-                <span>Our Movie Glitz</span>
-            </div>
-            <div class="category">
-
-                <!-- // <li><a href="">로그아웃</a></li>
-                   // <li><a href="">My Page</a></li>
-                   // <li @click="gotohelp()"><a>고객센터</a></li> -->
-
-                    <!-- <li><a href="http://localhost:8081/login">로그인</a></li>
-                    <li><a href="http://localhost:8081/mypagemain">My Page</a></li>
-                    <li><a href="http://localhost:8081/help/notice">고객센터</a></li> -->
-
-                <ul v-if="this.user.user_auth !== 1 && this.user.user_auth !== 0">
-                    <li><router-link to="/login">로그인</router-link></li>
-                    <li><router-link to="/join">회원가입</router-link></li>
-                    <li><router-link to="/help/notice">고객센터</router-link></li>
-
-                </ul>
-                <ul v-if="this.user.user_auth === 1">                    
-                    <li><router-link to="/" @click="logout">로그아웃</router-link></li>
-                    <li><router-link :to="`/mypagemain/${user.user_no}`">My Page</router-link></li>
-                    <li><router-link to="/help/notice">고객센터</router-link></li>
-                </ul>
-                <ul v-if="this.user.user_auth === 0">                    
-                    <li><router-link to="/" @click="logout">로그아웃</router-link></li>
-                    <li><router-link :to="`/admin`">Admin</router-link></li>
-                    <li><a @click="gotohelp()">고객센터</a></li>
-                    <!-- <li><router-link :to="`/mypagemain/${user.user_no}`">My Page</router-link></li>
-                    <li><router-link to="/help/notice">고객센터</router-link></li> -->
-                </ul>
-            </div>
-        </div>
-        <div class="menu">
-            <div class="menu_wrap">
-                <ul v-if="this.user.user_auth !== 1 && this.user.user_auth !== 0" class="menu_list">
-                    <li><router-link to="/movielist">영화</router-link></li>
-                    <li><router-link to="/moviebooking">예매</router-link></li>
-                    <li><router-link to="/eventlist">이벤트</router-link></li>
-                </ul>
-                <ul v-if="this.user.user_auth === 1" class="menu_list">
-                    <li><router-link to="/movielist">영화</router-link></li>
-                    <li><router-link to="/moviebooking">예매</router-link></li>
-                    <li><router-link to="/eventlist">이벤트</router-link></li>
-                </ul>
-                <!-- <ul>
-                    <div class="total_search">
-                        <input  id="search" type="text" placeholder="검색">
-                        <button type="button" class="search_btn"><img src="../images/search.png" alt=""></button>
-                    </div>
-                </ul> -->
-            </div>
-        </div>
-    </header>
-    
+ <header class="omg-header">
+  <div class="nav-shell">
+   <router-link :to="user.user_auth===0?'/admin':'/'" class="brand"><span class="brand-mark">OMG</span><span>OUR MOVIE GLITZ</span></router-link>
+   <nav aria-label="주 메뉴" v-if="user.user_auth!==0"><router-link to="/movielist">영화</router-link><router-link to="/moviebooking">예매</router-link><router-link to="/eventlist">이벤트</router-link></nav>
+   <nav aria-label="회원 메뉴" class="account">
+    <template v-if="user.user_auth===0 || user.user_auth===1"><button type="button" @click="logout">로그아웃</button><router-link :to="user.user_auth===0?'/admin':'/mypagemain/'+user.user_no">{{ user.user_auth===0?'관리자':'마이페이지' }}</router-link></template>
+    <template v-else><router-link to="/login">로그인</router-link><router-link to="/join">회원가입</router-link></template>
+    <router-link to="/help/notice">고객센터</router-link>
+   </nav>
+  </div>
+ </header>
 </template>
 <script>
 import axios from 'axios';
@@ -103,123 +36,5 @@ export default {
 }
 </script>
 <style scoped>
-header{
-    width: 100%;
-    margin-top: 20px;
-    margin: 0 auto;
-    margin-bottom: 70px;
-    background-color: #f0eeda;
-}
-header .wrap{
-    width: 80%;
-    margin: 0 auto;
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 50px;
-}
-header .wrap .logo{
-    width: 500px;
-    height: 100px;
-    text-align: center;
-    line-height: 100px;
-    display: flex;
-}
-header .wrap .logo .img1{
-    width: 200px;
-    margin-top: 12px;
-}
-header .wrap .logo h1{
-    width: 200px;
-    font-size: 32px;
-}
-header .wrap .logo span{
-    font-size: 28px;
-    font-style: italic;
-    padding-top: 25px;
-    color: #c5be98;
-}
-
-header .wrap .category{
-    width: 400px;
-    height: 100px;
-    /* display: flex; */
-}
-.category ul{
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    height: 100px;
-    line-height: 50px;
-}
-.category ul li{
-    width: 33%;
-    text-align: center;
-}
-.category ul li a{
-    color: #5b5a53;
-    font-weight: bold;
-    font-size: 16px;
-}
-.category ul li a:hover{
-    color: #2f2e2e;
-}
-header .menu{
-    width: 100%;
-    height: 50px;
-    position: absolute;
-    top: 110px;
-    margin-bottom: 5px;
-    border-bottom: 1px solid rgb(242, 242, 242);
-}
-.menu_wrap{
-    width: 80%;
-    height: 40px;
-    display: flex;
-    margin: 0 auto;
-    justify-content: space-between;
-}
-.menu_list{
-    width: 50%;
-    display: flex;
-    flex-wrap: wrap;
-    line-height: 40px;
-    text-align: center;
-}
-.menu .menu_list li{
-    width: 25%;
-    
-}
-.menu .menu_list:nth-child(2){
-    width: 280px;
-    display: flex;
-    padding-left: 0;
-}
-
-.menu .total_search{
-    width: 300px;
-    height: 40px;
-    /* border: 1px solid black; */
-}
-
-#search{
-    width: 200px;
-    height: 35px;
-    border-radius: 5px;
-    border: 1px solid #ccc;
-    padding-left: 10px;
-    margin-top: 1px;
-}
-.menu  .search_btn{
-    width: 30px;
-    height: 30px;
-    border: 0;
-    margin-left: 10px;
-    border-radius: 5px;
-    background: white;
-}
-.menu ul:nth-child(2) img{
-    width: 30px;
-    height: 30px;
-    margin: 0  auto;
-}
+.omg-header{background:#101621;color:#f4f6fa;border-bottom:1px solid #354156}.nav-shell{max-width:1240px;margin:auto;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}.omg-header a,.omg-header button{color:#f4f6fa;font:inherit;text-decoration:none}.brand{display:flex;align-items:center;gap:10px;font-size:.75rem!important;letter-spacing:.1em}.brand-mark{background:#f5cb6b;color:#17130a;border-radius:8px;padding:7px 10px;font-weight:900;font-size:1.2rem}.omg-header nav{display:flex;flex-wrap:wrap;gap:18px;align-items:center}.omg-header nav a,.omg-header button{padding:8px 0;min-height:40px;background:none;border:0}.omg-header .router-link-active{color:#f5cb6b}.account{font-size:.86rem}@media(max-width:700px){.nav-shell{padding:12px 16px;gap:8px}.omg-header nav{gap:16px}.account{width:100%}}
 </style>

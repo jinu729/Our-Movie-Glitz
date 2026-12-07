@@ -1,63 +1,14 @@
 <template>
-    <div class="movie-booking">
-        <h1>영화 예매</h1>
-        <div class="steps">
-        <!-- Step 1: 영화 선택 -->
-        <div class="step">
-            <h2>영화 선택</h2>
-            <div class="movie-list-container" @scroll="handleScroll">
-                <ul>
-                    <li v-for="(movie, i) in movies" :key="i" @click="selectMovie(movie)" :class="{ selected: selectedMovie && selectedMovie.movie_no === movie.movie_no }" style="display: flex;">
-                        <!-- &nbsp; : 띄어쓰기 -->
-                        <span class="movie-title">{{ movie.movie_title }}</span>&nbsp;&nbsp;
-                        <!-- 삼항연산자 사용 -->
-                        <span class="movie-age">{{ movie.movie_age === 1 ? 'All' : movie.movie_age }}</span>
-                    </li>
-                </ul>
-            </div>
-        </div>
-        &nbsp;&nbsp;&nbsp;&nbsp;
-        <!-- Step 2: 상영관 선택 -->
-        <div class="step">
-            <h2>상영관 선택</h2>
-            <div class="select-screen" >
-                <ul>
-                    <li v-for="(cinema, i) in cinemas" :key="i" @click="selectCinema(cinema)" :class="{ selected: selectedCinema && selectedCinema.cinema_no === cinema.cinema_no }">{{ cinema.cinema_name }}</li>
-                </ul>
-            </div>
-         </div>
-         &nbsp;&nbsp;&nbsp;&nbsp;
-        <!-- Step 3: 날짜 선택 -->
-         <div class="step">
-            <h2>날짜 선택</h2>
-            <div class="movie-list-container date" @scroll="handleScroll">
-                <ul>
-                    <!-- date를 시작일과 종료일로 계산해서 넣어야 됨 -->
-                    <!-- dates 배열에 각 날짜에 대한 리스트 아이템을 생성 -->
-                    <li v-for="date in availableDates" :key="date" @click="selectDate(date)" :class="{ selected: selectedDate === date }">{{ date.screen_date.toString().split('T')[0] }}</li>
-                </ul>
-            </div>
-         </div>
-         &nbsp;&nbsp;&nbsp;&nbsp;
-         <!-- Step 4: 시간 선택 -->
-         <div class="step">
-            <h2>시간 선택</h2>
-            <div class="select-time" >
-                <ul>
-                    <li v-for="time in times" :key="time" @click="selectTime(time)" :class="{ selected: selectedTime === time }">{{ time }}</li>
-                </ul>
-            </div>
-          </div>
-          &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-          <!-- Confirm booking -->
-           <div class="confirm-booking">
-            <button @click="goToSeatSelection()" :disabled="!selectedMovie || !selectedDate || !selectedTime">좌석 선택으로 이동</button>
-             <!-- <button @click="goToSeatSelection()">좌석 선택으로 이동</button> -->
-           </div>
-          
-        </div>
-    </div>
-  </template>
+ <main class="omg-cinema"><div class="omg-shell"><p class="omg-kicker">Reservation · 01</p><h1>영화 예매</h1>
+ <ol class="omg-steps"><li aria-current="step">1. 상영 일정</li><li>2. 좌석 선택</li><li>3. 결제</li></ol>
+ <div class="booking-grid">
+  <section class="omg-panel"><h2>01 영화</h2><div class="choices" @scroll="handleScroll"><button v-for="movie in movies" :key="movie.movie_no" :class="{selected:selectedMovie && selectedMovie.movie_no===movie.movie_no}" :aria-pressed="!!selectedMovie && selectedMovie.movie_no===movie.movie_no" @click="selectMovie(movie)">{{movie.movie_title}} · {{movie.movie_age===1?'전체':movie.movie_age}}</button></div><button :disabled="loading" @click="fetchMovies">영화 더 보기</button></section>
+  <section class="omg-panel"><h2>02 상영관</h2><div class="choices"><button v-for="cinema in cinemas" :key="cinema.cinema_no" :class="{selected:selectedCinema && selectedCinema.cinema_no===cinema.cinema_no}" :aria-pressed="!!selectedCinema && selectedCinema.cinema_no===cinema.cinema_no" @click="selectCinema(cinema)">{{cinema.cinema_name}}</button><p v-if="!cinemas.length" class="omg-muted">영화를 먼저 선택하세요.</p></div></section>
+  <section class="omg-panel"><h2>03 날짜</h2><div class="choices"><button v-for="date in availableDates" :key="date.screen_date" :class="{selected:selectedDate===date}" :aria-pressed="selectedDate===date" @click="selectDate(date)">{{date.screen_date}}</button><p v-if="!availableDates.length" class="omg-muted">상영관을 먼저 선택하세요.</p></div></section>
+  <section class="omg-panel"><h2>04 시간</h2><div class="choices"><button v-for="time in times" :key="time" :class="{selected:selectedTime===time}" :aria-pressed="selectedTime===time" @click="selectTime(time)">{{time}}</button><p v-if="!times.length" class="omg-muted">날짜를 먼저 선택하세요.</p></div></section>
+ </div><div class="omg-panel summary"><div><strong>{{selectedMovie?selectedMovie.movie_title:'영화를 선택하세요'}}</strong><p class="omg-muted">{{selectedCinema?selectedCinema.cinema_name:''}} {{selectedDate?selectedDate.screen_date:''}} {{selectedTime||''}}</p></div><button class="omg-primary" :disabled="!selectedMovie||!selectedCinema||!selectedDate||!selectedTime" @click="goToSeatSelection">좌석 선택으로 이동</button></div>
+ </div></main>
+</template>
   
   <script>
   import axios from 'axios';
@@ -73,7 +24,7 @@
             loading: false,
             movies: [], // 영화 목록
             cinemas: [], // 상영관 목록
-            availableDates: '', // 상영가능 날짜 목록
+            availableDates: [], // 상영가능 날짜 목록
             times: [], // 상영가능 시간 목록
             // seats: [], // 좌석 목록
             selectedMovie: null, // 선택된 영화
@@ -168,6 +119,7 @@
             this.movie_no = movie.movie_no;
             // console.log('Fetching cinemas for movie no:', this.movie_no);
 
+            this.cinemas=[]; this.availableDates=[]; this.times=[];
             this.fetchCinemas();
             this.resetSelections(['selectedCinema', 'selectedDate', 'selectedTime']);
             this.selectedCinema = null; // 영화 선택 시 상영관 초기화
@@ -198,6 +150,7 @@
         },
         selectCinema(cinema) {
             this.selectedCinema = cinema;
+            this.availableDates=[]; this.times=[];
             this.resetSelections(['selectedDate', 'selectedTime']);
             this.fetchAvailableDates();
             // this.currentStep = 3;
@@ -238,6 +191,7 @@
         selectDate(date) {
             // 날짜 저장하고 다음 단계 이동
             this.selectedDate = date;
+            this.selectedTime=null; this.times=[];
             this.fetchAvailableTimes();
         },
         fetchAvailableTimes() {
@@ -301,32 +255,7 @@
             }
 
 
-            if (this.selectedMovie && this.selectedCinema && this.selectedDate && this.selectedTime) {
-                axios({
-                    url: `http://localhost:3000/movie/saveinfo`,
-                    method: "POST",
-                    data: {
-                        movie_no: this.selectedMovie.movie_no,
-                        cinema_no: this.selectedCinema.cinema_no,
-                        date: this.selectedDate.screen_date ? this.selectedDate.screen_date.split('T')[0] : this.selectedDate.toString().split('T')[0],
-                        time: this.selectedTime,
-                        user_no: this.$store.state.user.user_no,
-                    }
-                }).then(results => {
-                    console.log('예매 정보 저장 완료');
-
-                })
-            }
-            // axios({
-            //     url: `http://localhost:3000/movie/seats`,
-            //     method: "POST",
-            //     data: {
-            //         movie_no: this.selectedMovie.movie_no,
-            //         cinema_no: this.selectedCinema.cinema_no,
-            //         date: this.selectedDate.toString().split('T')[0],
-            //         time: this.selectedTime,
-            //     }
-            // });
+            if (!this.selectedMovie || !this.selectedCinema || !this.selectedDate || !this.selectedTime) return;
             const movie_data = {
                 movie_no: this.selectedMovie.movie_no,
                 cinema_no: this.selectedCinema.cinema_no,
@@ -402,153 +331,5 @@
   </script>
   
   <style scoped>
-  .movie-booking {
-  width: 80%;
-  margin: 0 auto;
-  font-size: medium;;
-  }
-  
-  .movie-booking h1 {
-    text-align: left;
-    padding: 3%;
-    border-bottom: 1px solid #ccc;
-    overflow-y: auto;
-  }
-  
-  .steps {
-    display: flex;
-    justify-content: space-between;
-  }
-  
-  .step {
-    width: 25%;
-    border: 1px solid #312b2b
-  }
-  
-  .step h2 {
-    text-align: center;
-    /* margin-top: 5%; */
-    padding-top: 5%;
-    padding-bottom: 5%;
-    color: rgb(74, 73, 73);;
-    border-bottom: 1px solid #4c4847;
-    font-size: x-large;
-    background-color: #ccc;
-  }
-  /* .movie-booking h2 {
-    text-align: center;
-    margin-top: 3%;
-    color: rgb(74, 73, 73);
-  } */
-  
-  .selected {
-    background-color: #4c4847;
-    color: white;
-  }
-  
-  .movie-age {
-    border: 1px solid #000000;
-    width: 25px;
-    height: 20px;
-    /* background-color: #d54646; */
-    color: #312b2b;
-    border-radius: 3px;
-    text-align: center;
-    font-size: small;
-  }
-  
-  .select-screen {
-    text-align: center;
-  }
-  
-  .select-time {
-    text-align: center;
-  }
-  
-  ul {
-    list-style: none;
-    padding: 0;
-    /* border: 1px solid #312b2b */
-  }
-  
-  li {
-    padding: 10px;
-    cursor: pointer;
-  }
-  
-  .confirm-booking {
-    text-align: center;
-    /* margin-top: 20px; */
-  }
-  
-  .confirm-booking button {
-    padding-top: 10px;
-    background-color: #e5ab2d;
-    color: white;
-    /* border: none; */
-    cursor: pointer;
-    font-size: 19px;
-    width: 30px;
-    height: 250px;
-    display: flex;
-    justify-content: center;
-  }
-  
-  .confirm-booking button:disabled {
-    padding-top: 10px;
-    background-color: #ccc;
-    cursor: not-allowed;
-    width: 30px;
-    height: 250px;
-    font-size: 19px;
-    display: flex;
-    justify-content: center;
-  }
-  
-  .movie-list-container {
-    max-height: 400px; /* Adjust as needed to ensure scrolling */
-    overflow-y: scroll; /* 스크롤이 항상 표시되도록 */
-  }
-  
-  .date { /* 클래스명 사이에 띄어쓰기로 그룹에서 또 다른 종류로 구분했을 경우, 뒤에 있는 클래스를 쓰면 됨 */
-    text-align: center;
-  }
-  
-  /* Always show scrollbar */
-  .movie-list-container::-webkit-scrollbar {
-    width: 12px;
-  }
-  
-  .movie-list-container::-webkit-scrollbar-track {
-    background: #f1f1f1;
-  }
-  
-  .movie-list-container::-webkit-scrollbar-thumb {
-    background: #888;
-  }
-  
-  .movie-list-container::-webkit-scrollbar-thumb:hover {
-    background: #555;
-  }
-  
-  /* .seats {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  }
-  .seats div {
-  padding: 10px;
-  border: 1px solid #ccc;
-  cursor: pointer;
-  }
-  .seats div.selected {
-  background-color: #4caf50;
-  color: white;
-  }
-  
-  .select-movie {
-    cursor: pointer;
-  } */
-  
-
-  </style>
+.booking-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.booking-grid h2{font-size:1.15rem;margin-bottom:16px}.choices{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow:auto;margin-bottom:12px}.choices button{text-align:left;overflow-wrap:anywhere}.summary{margin-top:20px;display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}.summary p{margin:0}@media(max-width:900px){.booking-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:540px){.booking-grid{grid-template-columns:1fr}.choices{max-height:220px}.summary button{width:100%}}
+</style>

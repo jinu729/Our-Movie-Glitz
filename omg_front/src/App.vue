@@ -2,7 +2,6 @@
   <div>
     <Header />
     <router-view />
-    <GoogleChart />
     <Footer />
   </div>
 
@@ -16,12 +15,10 @@
 import Header from './layouts/Header.vue';
 import Footer from './layouts/Footer.vue';
 
-import GoogleChart from './admin/adminstatics.vue';
+
 
 export default {
-  components: {
-    GoogleChart,
-  },
+
 
   components: {Header, Footer},
   computed: {
@@ -76,7 +73,7 @@ html, body{
 }
 body{
     background-color: #fff;
-    min-width: 1280px;
+    min-width: 0;
     line-height: 1.5;
 }   
 </style>
