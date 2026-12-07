@@ -170,8 +170,6 @@ export default {
           await this.fetchSeats();
           this.$swal(error.response?.data?.message||'예매에 실패했습니다.');
         }finally{this.isBooking=false;}
-      },          
-        
       },
       // confirmBooking() {
       //     // 예약 완료 로직
