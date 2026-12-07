@@ -111,3 +111,9 @@ npm run serve
 ## Improvements to Explore
 
 환경변수 및 세션 보안 관리, 좌석 동시 예약 방지 검증, 예매 단계별 예외 처리, API 및 UI 자동화 테스트를 향후 개선 과제로 고려합니다. 실제 결제 연동이나 동시성 검증 완료를 의미하지 않습니다.
+
+## Environment configuration
+
+Before starting the backend, copy `omg_back/.env.example` to `omg_back/.env` and fill in the MySQL connection settings and a newly generated session secret. Use `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` locally to generate a session secret; do not commit it. Back up any existing local `db.js` before pulling the new tracked, environment-based DB module, and review local DB options (including timezone) before running. The server requires the configured variables at startup.
+
+The previously exposed session secret must be replaced wherever it was used. The current `.env` file is no longer tracked; historical commits have not been rewritten. Local database, login and session behavior must be tested with the new configuration.

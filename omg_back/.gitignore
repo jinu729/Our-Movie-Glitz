@@ -1,7 +1,6 @@
 .DS_Store
 node_modules
 /dist
-db.js
 
 
 # local env files
@@ -22,3 +21,8 @@ pnpm-debug.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Private environment configuration
+.env
+.env.*
+!.env.example

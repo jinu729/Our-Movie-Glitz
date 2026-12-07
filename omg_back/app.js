@@ -5,7 +5,11 @@ const app = express();
 const dotenv = require('dotenv');
 
 // 환경 변수를 로드합니다.
-dotenv.config();
+dotenv.config({ path: require('path').join(__dirname, '.env') });
+
+if (!process.env.COOKIE_SECRET) {
+    throw new Error('Missing required environment variable: COOKIE_SECRET');
+}
 
 
 app.use(cors({      // cors 설정을 해줘야 front 서버와 통신 가능
