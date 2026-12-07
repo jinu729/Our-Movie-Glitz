@@ -61,4 +61,69 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: frontend-audit
-          path: omg_front/audit-frontend.json
+          path: omg_front/audit-frontend.json  compatible-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root
+          MYSQL_DATABASE: omg_ci
+          MYSQL_USER: omg_ci
+          MYSQL_PASSWORD: ci-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: omg_ci
+      DB_USER: omg_ci
+      DB_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate compatible lockfile candidates (no force)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in omg_back omg_front; do
+            (
+              cd "$dir"
+              npm ci --legacy-peer-deps
+              npm audit --json > audit-before.json || true
+              npm audit fix --package-lock-only --ignore-scripts --legacy-peer-deps --no-force || true
+              git diff --exit-code -- package.json
+              npm ci --legacy-peer-deps
+              npm audit --json > audit-after.json || true
+              node -e 'for(const f of ["audit-before.json","audit-after.json"]){const d=require("./"+f);if(!d.metadata?.vulnerabilities)throw Error("Missing audit data");console.log(f,JSON.stringify(d.metadata.vulnerabilities))}'
+            )
+          done
+      - name: Verify updated backend
+        working-directory: omg_back
+        run: |
+          npm test
+          node --test test/booking.test.cjs
+          node --check app.js
+      - name: Verify updated frontend
+        working-directory: omg_front
+        run: npm run build
+      - name: Archive tested dependency candidates
+        uses: actions/upload-artifact@v4
+        with:
+          name: compatible-security-candidates
+          path: |
+            omg_back/package-lock.json
+            omg_back/audit-before.json
+            omg_back/audit-after.json
+            omg_front/package-lock.json
+            omg_front/audit-before.json
+            omg_front/audit-after.json
+          if-no-files-found: error
