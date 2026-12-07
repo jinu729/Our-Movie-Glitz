@@ -27,6 +27,7 @@ jobs:
       DB_NAME: omg_ci
       DB_USER: omg_ci
       DB_PASSWORD: ci-only-password
+      DB_SERVER_PUBLIC_KEY_FILE: /tmp/omg-ci-mysql-public.pem
     defaults:
       run:
         working-directory: omg_back
@@ -36,6 +37,8 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --legacy-peer-deps
+      - name: Copy trusted MySQL public key
+        run: docker cp ${{ job.services.mysql.id }}:/var/lib/mysql/public_key.pem /tmp/omg-ci-mysql-public.pem
       - run: npm test
       - run: node --test test/booking.test.cjs
       - run: node --check app.js
@@ -84,6 +87,7 @@ jobs:
       DB_NAME: omg_ci
       DB_USER: omg_ci
       DB_PASSWORD: ci-only-password
+      DB_SERVER_PUBLIC_KEY_FILE: /tmp/omg-ci-mysql-public.pem
     steps:
       - uses: actions/checkout@v4
         with:
@@ -107,6 +111,8 @@ jobs:
               node -e 'for(const f of ["audit-before.json","audit-after.json"]){const d=require("./"+f);if(!d.metadata?.vulnerabilities)throw Error("Missing audit data");console.log(f,JSON.stringify(d.metadata.vulnerabilities))}'
             )
           done
+      - name: Copy trusted MySQL public key
+        run: docker cp ${{ job.services.mysql.id }}:/var/lib/mysql/public_key.pem /tmp/omg-ci-mysql-public.pem
       - name: Verify updated backend
         working-directory: omg_back
         run: |

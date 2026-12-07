@@ -11,5 +11,6 @@ module.exports = require('mysql2').createPool({
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     connectionLimit: 10,
-    charset: 'utf8mb4'
+    charset: 'utf8mb4',
+    ...require('./auth/mysql-security')()
 });

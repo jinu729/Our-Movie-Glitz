@@ -9,7 +9,7 @@ const mysql=require('mysql2/promise');
 test('MySQL-backed authentication, session lifecycle and authorization',async()=>{
  assert.equal(process.env.DB_NAME,'omg_ci');
  assert.equal(process.env.DB_HOST,'127.0.0.1');
- const db=mysql.createPool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:process.env.DB_NAME});
+ const db=mysql.createPool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:process.env.DB_NAME,...require('../auth/mysql-security')() });
  const callbackDb=db.pool;
  const app=express();
  app.use(express.json());

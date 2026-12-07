@@ -3,7 +3,7 @@ const {sessionMiddleware}=require('../auth/session');
 const create=require('../booking/router');
 test('real MySQL concurrent booking, price, ownership and rollback',async()=>{
  assert.equal(process.env.DB_NAME,'omg_ci');assert.equal(process.env.DB_HOST,'127.0.0.1');
- const db=mysql.createPool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:process.env.DB_NAME});const p=db.promise();
+ const db=mysql.createPool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT||3306),user:process.env.DB_USER,password:process.env.DB_PASSWORD,database:process.env.DB_NAME,...require('../auth/mysql-security')() });const p=db.promise();
  const app=express();app.use(express.json());app.use(sessionMiddleware('ci-only-secret-32-characters-minimum-not-production'));
  // Test-only login shim: production login and session lifecycle are verified in auth.test.cjs.
  app.post('/test-login',(req,res)=>{req.session.user={user_no:req.body.id};res.json({ok:true});});
