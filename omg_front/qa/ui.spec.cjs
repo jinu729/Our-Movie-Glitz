@@ -37,6 +37,8 @@ async function prepare(page){
 async function capture(page,name,heading){
  await expect(page.getByRole('heading',{name:heading,exact:true})).toBeVisible();
  await page.evaluate(()=>document.fonts.ready);
+ const unnamed=await page.locator('main button:not([disabled])').evaluateAll(bs=>bs.filter(b=>!(b.getAttribute('aria-label')||b.textContent.trim())).length);
+ expect(unnamed,'unnamed buttons '+name).toBe(0);
  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+2);
  expect(overflow,'document overflow '+name).toBe(false);
  await page.screenshot({path:'qa-captures/'+name+'.png',fullPage:true,animations:'disabled'});
@@ -64,7 +66,7 @@ for(const device of widths)test(device.name+' six screens and booking flow',asyn
  await page.getByRole('button',{name:'좌석 선택으로 이동'}).click();
  await page.getByRole('button',{name:'2',exact:true}).click();
  await expect(page.getByRole('button',{name:'A4 좌석',exact:true})).toBeDisabled();
- await page.getByRole('button',{name:'A1 좌석',exact:true}).click();
+ const a1=page.getByRole('button',{name:'A1 좌석',exact:true});await a1.focus();await expect(a1).toBeFocused();await page.keyboard.press('Enter');await expect(a1).toHaveAttribute('aria-pressed','true');
  await page.getByRole('button',{name:'A2 좌석',exact:true}).click();
  await capture(page,device.name+'-05-seats','좌석 선택');
  await page.getByRole('button',{name:'예약 및 결제 이동'}).click();

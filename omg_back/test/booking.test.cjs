@@ -62,5 +62,27 @@ test('real MySQL concurrent booking, price, ownership and rollback',async()=>{
   const next=await call('/movie/book',{...body,seatNumbers:[2,4]},cookies[1]);assert.equal(next.status,201);
   assert.equal((await call('/movie/booking/'+next.data.ticket_no+'/cancel',{},cookies[1])).status,200);
   const [remaining]=await p.query('SELECT COUNT(*) AS n FROM booking_seat WHERE ticket_no=?',[next.data.ticket_no]);assert.equal(remaining[0].n,0);
+  // Phase 6: malformed input, ownership, simultaneous pay/cancel, and direct sweeper.
+  for(const bad of [{movie_no:'1'},{date:'2099-02-30'},{time:'25:00'},{seatNumbers:[]},{seatNumbers:[-1]},{seatNumbers:Array.from({length:9},(_,i)=>i+1)}]){
+   assert.equal((await call('/movie/book',{...body,...bad},cookies[0])).status,400);
+  }
+  assert.equal((await call('/movie/booking/999999/pay',{},cookies[0])).status,404);
+  assert.equal((await call('/movie/booking/'+id+'/pay',{})).status,401);
+  const race=await call('/movie/book',{...body,seatNumbers:[2]},cookies[0]);assert.equal(race.status,201);
+  const rid=race.data.ticket_no;
+  assert.equal((await call('/movie/booking/'+rid+'/cancel',{},cookies[1])).status,404);
+  const pair=await Promise.all(['pay','cancel'].map(a=>call('/movie/booking/'+rid+'/'+a,{},cookies[0])));
+  assert.deepEqual(pair.map(x=>x.status).sort(),[200,409]);
+  const [state]=await p.query('SELECT booking_status FROM ticket WHERE ticket_no=?',[rid]);
+  const [payRows]=await p.query('SELECT COUNT(*) AS n FROM mock_payment WHERE ticket_no=?',[rid]);
+  const [seatState]=await p.query('SELECT seat_reserve FROM seat WHERE seat_no=2');
+  assert.equal(payRows[0].n,state[0].booking_status==='PAID'?1:0);
+  assert.equal(seatState[0].seat_reserve,state[0].booking_status==='PAID'?0:1);
+  const due=await call('/movie/book',{...body,seatNumbers:[4]},cookies[0]);assert.equal(due.status,201);
+  await p.query('UPDATE ticket SET expires_at=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 SECOND) WHERE ticket_no=?',[due.data.ticket_no]);
+  await require('../booking/lifecycle').expireDue(p);
+  await require('../booking/lifecycle').expireDue(p);
+  const [expired]=await p.query('SELECT booking_status FROM ticket WHERE ticket_no=?',[due.data.ticket_no]);assert.equal(expired[0].booking_status,'EXPIRED');
+  const [restored]=await p.query('SELECT seat_reserve FROM seat WHERE seat_no=4');assert.equal(restored[0].seat_reserve,1);
  }finally{await new Promise(r=>server.close(r));await p.end();}
 });

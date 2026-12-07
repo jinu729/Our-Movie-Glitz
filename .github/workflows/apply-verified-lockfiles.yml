@@ -1,0 +1,103 @@
+name: OMG verified dependency application
+on:
+  push:
+    branches: [refactor/auth-v2]
+permissions:
+  contents: read
+jobs:
+  apply:
+    if: github.repository == 'jinu729/Our-Movie-Glitz' && github.ref == 'refs/heads/refactor/auth-v2' && startsWith(github.event.head_commit.message, 'qa: phase6 apply verified')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+      actions: read
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root
+          MYSQL_DATABASE: omg_ci
+          MYSQL_USER: omg_ci
+          MYSQL_PASSWORD: ci-only-password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_NAME: omg_ci
+      DB_USER: omg_ci
+      DB_PASSWORD: ci-only-password
+      DB_SERVER_PUBLIC_KEY_FILE: /tmp/omg-ci-mysql-public.pem
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refactor/auth-v2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify expected source and branch
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "1233b59b3087597a21b677476d68f60dada257ff"
+      - uses: actions/download-artifact@v4
+        with:
+          name: compatible-backend-lockfile
+          run-id: 47822605926
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/verified-back
+      - uses: actions/download-artifact@v4
+        with:
+          name: compatible-frontend-lockfile
+          run-id: 47822605926
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/verified-front
+      - name: Verify audit improvements and exact candidate scope
+        run: |
+          node qa-security-apply.cjs
+          git diff --stat
+      - name: Copy trusted MySQL public key
+        run: docker cp ${{ job.services.mysql.id }}:/var/lib/mysql/public_key.pem /tmp/omg-ci-mysql-public.pem
+      - name: Revalidate exact backend candidate
+        working-directory: omg_back
+        run: |
+          npm ci --legacy-peer-deps
+          npm test
+          node --test test/booking.test.cjs
+          node --check app.js
+          npm audit --json > audit-final.json || true
+      - name: Revalidate exact frontend candidate
+        working-directory: omg_front
+        run: |
+          npm ci --legacy-peer-deps
+          npm run build
+          npm audit --json > audit-final.json || true
+          npm install --no-save --package-lock=false --legacy-peer-deps @playwright/test@1.58.2
+          npx playwright install --with-deps chromium
+          npx playwright test --config qa/playwright.config.cjs
+      - name: Verify final audit and unchanged exact candidates
+        run: node qa-security-apply.cjs verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phase6-final-qa-evidence
+          path: |
+            omg_back/audit-final.json
+            omg_front/audit-final.json
+            omg_front/qa-captures/*.png
+          if-no-files-found: error
+      - name: Commit only verified dependency files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git add -- omg_back/package-lock.json omg_front/package-lock.json omg_front/package.json
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'security: apply exact tested dependency artifacts from run 47822605926'
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:refs/heads/refactor/auth-v2
+          git rev-parse HEAD

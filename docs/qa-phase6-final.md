@@ -1,0 +1,6 @@
+# OMG 2.0 — Phase 6 QA report
+Status: implementation and verification gates prepared; final execution not yet confirmed.
+Baseline evidence: runs 47822605880 (Chromium 3/3, 18 screenshot files) and 47822605926 (auth, frontend, compatible-security all success). Artifacts 16061315630 and 16061190828 contain verified dependency candidates. Previous audit baseline backend 30→8 and frontend 81→35; new application job prints exact artifact and final counts.
+Phase 6 adds malformed booking inputs, unauthorized payment/cancel, pay/cancel race, direct expiry sweep repeatability, accessible button names and keyboard seat selection. Existing tests retained.
+The one-time branch-restricted apply workflow retrieves exact artifacts, checks severity reduction and scope, re-runs MySQL and Chromium tests on the copied dependency files, confirms byte equality and commits only three dependency files if every gate passes. No forced push, no master write. GitHub token push may not start ordinary push CI; validation runs before that push.
+Limitations: mock API browser fixture, isolated MySQL schema, not production DB or full WCAG audit. No real PG/refund/coupon, production migration, legacy cleanup trigger, or all-route authorization certification. Residual dependency vulnerabilities remain. CI report is not a production security certification.
