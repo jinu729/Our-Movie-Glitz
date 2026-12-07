@@ -1,5 +1,6 @@
 const express = require('express');
-const session = require('express-session');
+const {sessionMiddleware,originGuard,access,unavailable}=require('./auth/session');
+const db=require('./db');
 const cors = require('cors');
 const app = express();
 const dotenv = require('dotenv');
@@ -17,12 +18,8 @@ app.use(cors({      // cors 설정을 해줘야 front 서버와 통신 가능
     credentials: true,
 }));
 
-app.use(session({
-    secret: process.env.COOKIE_SECRET, // 세션 암호화에 사용할 키
-    resave: false, // 변경 사항이 없어도 세션을 다시 저장할지 여부
-    saveUninitialized: true, // 초기화되지 않은 세션도 저장할지 여부
-    cookie: { secure: false } // true로 설정하면 HTTPS에서만 작동
-}));
+app.use(sessionMiddleware(process.env.COOKIE_SECRET));
+app.use(originGuard('http://localhost:8081'));
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -34,9 +31,22 @@ const adminRouter = require('./routes/admin.js');
 const storeRouter = require('./routes/store.js');
 
 app.use('/auth', authRouter);
-app.use('/user', userRouter);
-app.use('/movie', movieRouter);
-app.use('/admin', adminRouter);
+// Disable legacy password writes and deletion pending verified reauthentication.
+app.use('/user',(req,res,next)=>{
+ if(['/verify-password','/delete-user','/update'].includes(req.path))return unavailable(req,res);
+ next();
+},userRouter);
+app.use('/movie',(req,res,next)=>{
+ if(['/upload','/moviecheck','/createMovie'].includes(req.path))return access(db).admin(req,res,next);
+ next();
+},movieRouter);
+// Public read-only notice/FAQ routes retain their original contract.
+const publicAdmin=new Set(['GET /noticelist','GET /faqlist','GET /notice/:id','GET /event/:id','POST /incrementnoticecnt']);
+app.use('/admin',(req,res,next)=>{
+ const p=req.path.replace(/^\/(notice|event)\/[^/]+$/,'/$1/:id');
+ if(publicAdmin.has(req.method+' '+p))return next();
+ return access(db).admin(req,res,next);
+},adminRouter);
 app.use('/store', storeRouter);
 
 // 테스트 라우트 추가

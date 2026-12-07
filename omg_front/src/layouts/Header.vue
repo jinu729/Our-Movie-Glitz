@@ -79,6 +79,7 @@
     
 </template>
 <script>
+import axios from 'axios';
 import { mapMutations } from 'vuex';
 export default {
     computed:{
@@ -91,14 +92,13 @@ export default {
         gotohelp() {
             this.$router.push({ path: '/help/notice'});
         },
-        logout(){
-            this.setUser({ user_id: '', user_no: '', user_auth: '' });
-            localStorage.clear();
-            // window.location.href ="/login"
+        async logout(){
+            try {
+                await axios.post('http://localhost:3000/auth/logout',{}, {withCredentials:true});
+                this.setUser({ user_id: '', user_no: '', user_auth: '', user_del:'', user_age:'' });
+                this.$router.push('/login');
+            } catch { this.$swal('서버 로그아웃에 실패했습니다. 다시 시도해 주세요.'); }
         }
-    },
-    mounted() {
-        console.log("this.user.user_auth",this.user.user_auth);
     }
 }
 </script>

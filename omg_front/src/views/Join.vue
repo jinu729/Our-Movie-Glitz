@@ -252,7 +252,7 @@ export default {
                 user_gender: this.gender,
                 user_age: this.user_age,
             };
-            console.log("data : ----> ", data);
+
 
             try{
                 const response = await axios.post(`http://localhost:3000/auth/join`, data, {
@@ -260,12 +260,12 @@ export default {
                     'Content-Type': 'application/json'
                 }
                 });
-                
-                console.log("response.data : ---->", response.data);
+
+                if(response.data.code!==200) { this.$swal(response.data.message || '회원가입 실패'); return; }
                 this.$swal('회원 가입을 축하드립니다.');
                 this.$router.push({ path: '/login'});
             }catch(error){
-                console.error('폼 제출 중 오류 발생', error);
+                this.$swal(error.response?.data?.message || '회원가입에 실패했습니다.');
             }
         },
         exit() {

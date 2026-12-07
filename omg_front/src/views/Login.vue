@@ -84,12 +84,13 @@ export default {
                 const res = await axios({
                     url: `http://localhost:3000/auth/login`,
                     method: "POST",
+                    withCredentials: true,
                     data: {
                         user_id : this.user_id,
                         user_pwd : this.user_pwd
                     },
                 });
-                console.log("res.data: ----------> ",res.data);
+
                 if(res.data.code === 200) {
                     //로그인 성공 시
                     const user_auth = res.data.user_auth
@@ -132,52 +133,14 @@ export default {
                     this.$swal(res.data.message);
                 }
             } catch (error){
-                this.$swal(error);
+                this.$swal(error.response?.data?.message || '로그인 정보를 확인해 주세요.');
             }
         },
         join(){
             this.$router.push({path: '/join'})
             console.log('회원가입 페이지로 이동');
         },
-        kakao_login(){
-            window.Kakao.Auth.login({
-                success: (authObj) => {
-                    console.log(authObj);
-                    this.handleKakaoLogin(authObj.access_token);                    
-                },
-                fail:(err) => {
-                    console.error(err);
-                    this.$swal('카카오 로그인에 실패했습니다.');
-                }
-            });
-        },
-        async handleKakaoLogin(accessToken){
-            try{
-                console.log("this.$router:---------->",this.$router);  // 디버깅을 위해 추가
-                const res = await axios.post('http://localhost:3000/auth/kakao_login',{
-                    access_token: accessToken
-                });
-
-                if(res.data.success) {
-                    const userPayload = {
-                        user_id : res.data.user_id,
-                        user_no : res.data.user_no,
-                        user_auth : res.data.user_auth,
-                        user_name : res.data.user_name,
-                        user_del : res.data.user_del,
-                    };
-                    this.$store.commit('setUser', userPayload);
-                    this.$router.push({path:'/'});
-                    this.$swal('카카오 로그인 성공');
-                } else {
-                    this.$swal('카카오 로그인에 실패했습니다.');
-                }
-            } catch(error){
-                console.error(error);
-                this.$swal('서버와의 연결에 실패했습니다.')
-                
-            }
-        }
+        kakao_login(){ this.$swal('안전한 카카오 연동 기능 개선 후 이용할 수 있습니다.'); }
     }
 }
 </script>
