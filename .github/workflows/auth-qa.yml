@@ -119,17 +119,31 @@ jobs:
           npm test
           node --test test/booking.test.cjs
           node --check app.js
-      - name: Verify updated frontend
-        working-directory: omg_front
-        run: npm run build
-      - name: Archive tested dependency candidates
+      - name: Archive tested backend dependency candidate
         uses: actions/upload-artifact@v4
         with:
-          name: compatible-security-candidates
+          name: compatible-backend-lockfile
           path: |
             omg_back/package-lock.json
             omg_back/audit-before.json
             omg_back/audit-after.json
+          if-no-files-found: error
+      - name: Restore frontend peer dependency for candidate
+        working-directory: omg_front
+        run: |
+          npm install --save-exact --package-lock-only --ignore-scripts --legacy-peer-deps @popperjs/core@2.11.8
+          npm ci --legacy-peer-deps
+          npm audit --json > audit-after.json || true
+          node -e 'const d=require("./audit-after.json");if(!d.metadata?.vulnerabilities)throw Error("Missing audit");console.log(JSON.stringify(d.metadata.vulnerabilities))'
+      - name: Verify updated frontend
+        working-directory: omg_front
+        run: npm run build
+      - name: Archive tested frontend dependency candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: compatible-frontend-lockfile
+          path: |
+            omg_front/package.json
             omg_front/package-lock.json
             omg_front/audit-before.json
             omg_front/audit-after.json
