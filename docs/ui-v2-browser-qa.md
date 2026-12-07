@@ -1,0 +1,2 @@
+# Browser QA
+Chromium runs actual production Vue bundle at 1440×900, 768×1024, 375×812. Six screenshots per device, plus interaction assertions on booking and mock payment. API responses, user and poster images are synthetic fixtures; screenshots are demo data, not production captures. External network blocked; reduced-motion mode hides hero video. Backend MySQL regression is separate. Captures uploaded even on failure, so check job status and count before portfolio use. No changes to production databases or master.
