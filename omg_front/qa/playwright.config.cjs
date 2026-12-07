@@ -1,1 +1,1 @@
-module.exports={testDir:'.',testMatch:'ui.spec.cjs',timeout:90000,workers:1,retries:0,reporter:'list',use:{browserName:'chromium'},webServer:{command:'node qa/serve.cjs',url:'http://localhost:8081',reuseExistingServer:false,timeout:30000}};
+module.exports={testDir:'.',testMatch:'ui.spec.cjs',timeout:90000,workers:1,retries:0,reporter:'list',use:{browserName:'chromium'},webServer:{command:'node qa/serve.cjs',cwd:require('node:path').resolve(__dirname,'..'),url:'http://localhost:8081',reuseExistingServer:false,timeout:30000}};
