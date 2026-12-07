@@ -37,7 +37,13 @@ jobs:
           node-version: '22'
       - run: npm ci --legacy-peer-deps
       - run: npm test
+      - run: node --test test/booking.test.cjs
       - run: node --check app.js
+      - run: npm audit --json > audit-backend.json || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: backend-audit
+          path: omg_back/audit-backend.json
   frontend:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -51,3 +57,8 @@ jobs:
           node-version: '22'
       - run: npm ci --legacy-peer-deps
       - run: npm run build
+      - run: npm audit --json > audit-frontend.json || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-audit
+          path: omg_front/audit-frontend.json

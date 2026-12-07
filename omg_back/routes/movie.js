@@ -433,7 +433,7 @@ router.post('/availableDates', (req, res) => {
     // const tomorrow = new Date(today);
     // tomorrow.setDate(today.getDate() + 1);
     // const tomorrowString = tomorrow.toISOString().split('T')[0];
-    const query = `select distinct screen_date from screen where sc_movie_no = ? and sc_cinema_no = ?`;
+    const query = `select distinct screen_date from screen where sc_movie_no = ? and sc_cinema_no = ? and TIMESTAMP(screen_date,screen_starttime)>DATE_ADD(UTC_TIMESTAMP(),INTERVAL 9 HOUR)`;
     db.query(query, [sc_movie_no, sc_cinema_no], (error, results) => {
 
         if(error) {
@@ -465,7 +465,7 @@ router.post('/availableTimes', (req, res) => {
     // const currenHour = now.getHours();
     // const date = req.body.date
     // const ddate = date.toString().split('T')[0];
-    const query = `select distinct screen_starttime, screen_endtime from screen where sc_movie_no = ? and sc_cinema_no = ?`;
+    const query = `select distinct screen_starttime, screen_endtime from screen where sc_movie_no = ? and sc_cinema_no = ? and screen_date = ? and TIMESTAMP(screen_date,screen_starttime)>DATE_ADD(UTC_TIMESTAMP(),INTERVAL 9 HOUR)`;
     db.query(query, [req.body.movie_no, req.body.cinema_no, req.body.date], (error, results) => {
         // console.log('받고있나', results);
         if (error) {

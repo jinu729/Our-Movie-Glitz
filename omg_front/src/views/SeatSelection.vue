@@ -156,112 +156,21 @@ export default {
       //     });
       //     },
 
-      confirmBooking() {
-          if (this.selectedSeats.length !== this.numSeats) {
-          this.$swal(`선택된 좌석의 수가 인원수와 맞지 않습니다.`);
-          return;
-          }
-
-          // 좌석 상태를 임시로 선택된 상태로 변경
-          this.selectedSeats.forEach(seat => seat.selected = true);
-
-          const seatName = this.selectedSeats.map(seat => seat.seat_name);
-          const seatNumbers = this.selectedSeats.map(seat => seat.seat_no);
-          // console.log("seatNumbers: ------------->",seatName);
-          // console.log("seatNumbers: ------------->",seatNumbers);
-          const bookingDetails = {
-              user_no: this.$store.state.user.user_no,
-              movie_no: this.$store.state.movie_r.movie_no,
-              cinema_no: this.$store.state.movie_r.cinema_no,
-              date: this.$store.state.movie_r.date, 
-              time: this.$store.state.movie_r.time,
-              seat_no: this.$route.params.seat_no,
-              seatName,
-              seatNumbers,
-              total_price: this.selectedSeats.length * 15000
-          };
-          // console.log("bookingDetails:--------->",bookingDetails.seat_no);
-
-          const selectTicketNo = {
-              user_no: this.$store.state.user.user_no,
-              movie_no: this.$store.state.movie_r.movie_no,
-              cinema_no: this.$store.state.movie_r.cinema_no,
-              date: this.$store.state.movie_r.date + ' ' + this.$store.state.movie_r.time, 
-              seat_no: this.$route.params.seat_no,
-              seatName,
-          }
-          this.seatName = bookingDetails.seatName;
-
-          // 예약 진행 상태를 true로 설정
-          this.isBooking = true;
-
-          this.$store.commit('setMovie_r', bookingDetails);
-          axios.post (`http://localhost:3000/movie/book`, bookingDetails, seatName ,seatNumbers)
-          .then(results => {
-              // this.$swal('좌석 예약이 완료되었습니다.');
-              this.selectedSeats = [];
-              this.fetchSeats();
-              this.goToNext();
-              // const ticket_no = results.data.ticket_no; // 티켓 넘버 호출
-              // window.location.href = `http://localhost:8081/movie/payment/${ticket_no}`;
-              // this.$router.push({
-              //   name: 'Payment',
-              //   data: {
-              //     ticket_no,
-              //   }
-              // });
-          })
-          .catch(error => {
-              console.error('좌석 예약 에러', error);
-              // 좌석 예약 에러야? => 그럼 예약 진행 상태 false로
-              this.isBooking = false;
-          } 
-        );
-
-          axios.post(`http://localhost:3000/movie/reserve`, bookingDetails)
-          .then(results => {
-              console.log('좌석 저장 완료');
-              // this.selectTicketNo();
-          })
-          .catch(error => {
-              console.error('좌석 저장 에러', error);
-          });
-        },
-
-    
-        goToNext() {
-          const seatName = this.selectedSeats.map(seat => seat.seat_name);
-          const selectTicketNo = {
-              user_no: this.$store.state.user.user_no,
-              movie_no: this.$store.state.movie_r.movie_no,
-              cinema_no: this.$store.state.movie_r.cinema_no,
-              date: this.$store.state.movie_r.date,
-              time: this.$store.state.movie_r.time, 
-              // seat_no: this.$route.params.seat_no,
-              seatName : this.seatName
-          }
-
-          this.$store.commit('setMovie_r', selectTicketNo);
-          axios.post(`http://localhost:3000/movie/ticketNo`, selectTicketNo)
-          .then(results => {
-            console.log(('티켓 넘버 호출', results));
-            this.selectedSeats = [];
-            const ticket_no = results.data[results.data.length-1].ticket_no // 여기서 데이터를 꺼내옴 (payment로 보냄)
-            // 위의 티켓넘버에서 results.data[0].ticket_no이면 같은 내용을 갖고 있는 티켓넘의 첫번째 값을 가져오므로, 배열의 마지막 값(현재 티켓넘)을 가져오려면 [0] 아니고 저렇게 써야됨
-            console.log('tickt_no:', ticket_no);
-            window.location.href =`http://localhost:8081/payment/${ticket_no}`
-            // this.$router.push({
-            //     name: 'Payment',
-            //     data: {
-            //       ticket_no,
-            //     }
-            // })
-          }) .catch (error => {
-              console.error('예약 중 오류 발생', error);
-            this.$swal('예약 중 오류가 발생했습니다.');
-          })
-        },
-          
+      async confirmBooking() {
+        if(this.isBooking)return;
+        if(this.selectedSeats.length!==this.numSeats){this.$swal('선택된 좌석의 수가 인원수와 맞지 않습니다.');return;}
+        this.isBooking=true;
+        try{
+          const m=this.$store.state.movie_r;
+          const response=await axios.post('http://localhost:3000/movie/book',{movie_no:Number(m.movie_no),cinema_no:Number(m.cinema_no),date:m.date,time:m.time,seatNumbers:this.selectedSeats.map(s=>Number(s.seat_no))},{withCredentials:true});
+          this.selectedSeats=[];
+          await this.$router.push('/payment/'+response.data.ticket_no);
+        }catch(error){
+          this.selectedSeats=[];
+          await this.fetchSeats();
+          this.$swal(error.response?.data?.message||'예매에 실패했습니다.');
+        }finally{this.isBooking=false;}
+      },          
         
       },
       // confirmBooking() {

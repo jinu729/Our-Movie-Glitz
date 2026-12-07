@@ -33,11 +33,15 @@ const storeRouter = require('./routes/store.js');
 app.use('/auth', authRouter);
 // Disable legacy password writes and deletion pending verified reauthentication.
 app.use('/user',(req,res,next)=>{
- if(['/verify-password','/delete-user','/update'].includes(req.path))return unavailable(req,res);
+ if(['/verify-password','/delete-user','/update','/canclemovie'].includes(req.path.toLowerCase().replace(/\/+$/,'')))return unavailable(req,res);
  next();
 },userRouter);
+app.use('/movie',require('./booking/router')(db));
 app.use('/movie',(req,res,next)=>{
- if(['/upload','/moviecheck','/createMovie'].includes(req.path))return access(db).admin(req,res,next);
+ const p=req.path.toLowerCase().replace(/\/+$/,'');
+ if(['/book','/reserve','/cancelreservation','/ticketno','/saveinfo','/orderpay','/applycoupon','/canclecoupon','/canclepay','/outofpayment','/getcoupons'].includes(p)||p.startsWith('/payment/'))return unavailable(req,res);
+
+ if(['/upload','/moviecheck','/createmovie'].includes(p))return access(db).admin(req,res,next);
  next();
 },movieRouter);
 // Public read-only notice/FAQ routes retain their original contract.
@@ -45,6 +49,7 @@ const publicAdmin=new Set(['GET /noticelist','GET /faqlist','GET /notice/:id','G
 app.use('/admin',(req,res,next)=>{
  const p=req.path.replace(/^\/(notice|event)\/[^/]+$/,'/$1/:id');
  if(publicAdmin.has(req.method+' '+p))return next();
+ if(['/deletescreen','/deleteuser'].includes(p.toLowerCase().replace(/\/+$/,'')))return unavailable(req,res);
  return access(db).admin(req,res,next);
 },adminRouter);
 app.use('/store', storeRouter);
