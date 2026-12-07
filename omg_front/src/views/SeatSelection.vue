@@ -70,7 +70,7 @@ export default {
           return this.$store.state.user;       
       }, 
       movie_r(){
-        return this.$steor.state.movie_r;
+        return this.$store.state.movie_r;
       },
              
   }, // store에 저장된 값을 불러옴
@@ -171,44 +171,7 @@ export default {
           this.$swal(error.response?.data?.message||'예매에 실패했습니다.');
         }finally{this.isBooking=false;}
       },
-      // confirmBooking() {
-      //     // 예약 완료 로직
-      //     const bookingDetails = {
-      //         date: this.formatDate(this.date),
-      //         time: this.time,
-      //         seats: this.selectedSeats,
-      //         movie_no: this.selectedMovie.movie_no,
-      //         cinema_no: this.selectedCinema.cinema_no,
-      //         // date: this.selectedDate.toString().split('T')[0],
-      //         user_no: this.$store.state.user.user_no,
-      //         // time: this.selectedTime,
-      //         // seate: this.selectedSeats.map(seat => seat.seat_no),
-      //         total_price: this.selectedMovie.movie_price * this.selectedSeats.length,
-      //     };
-      //     axios ({
-      //         url: `http://localhost:3000/movie/book`,
-      //         method: "POST",
-      //         data: {
-      //             bookingDetails
-      //         }
-      //     }).then (results => {
-      //         alert('예약이 완료되었습니다.');
-      //     })
-      //     .catch (error => {
-      //         console.error('예약 중 오류 발생', error);
-      //         alert('예약 중 오류가 발생했습니다.');
-      //     })
-
-
-          // axios.post (`http://localhost:3000/movie/book`, bookingDetails)
-          // .then (results => {
-          //     alert('예약이 완료되었습니다.');
-          // })
-          // .catch (error => {
-          //     console.error('예약 중 오류가 발생', error);
-          //     alert('예약 중 오류가 발생함');
-          // });
-  
+  }
 };
 </script>
 
