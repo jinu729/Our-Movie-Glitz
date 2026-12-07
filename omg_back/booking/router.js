@@ -1,4 +1,5 @@
 const express = require('express');
+const {transition,expireDue}=require('./lifecycle');
 const {access}=require('../auth/session');
 const positive=n=>Number.isSafeInteger(n)&&n>0;
 const fail=(status,message)=>Object.assign(new Error(message),{status});
@@ -12,6 +13,7 @@ function createBookingRouter(db){
   const ids=[...seatNumbers].sort((a,b)=>a-b);
   let conn;
   try{
+   await expireDue(pool);
    conn=await pool.getConnection();await conn.beginTransaction();
    const [screens]=await conn.execute('SELECT screen_no FROM screen WHERE sc_movie_no=? AND sc_cinema_no=? AND screen_date=? AND screen_starttime=? AND TIMESTAMP(screen_date,screen_starttime)>DATE_ADD(UTC_TIMESTAMP(),INTERVAL 9 HOUR) FOR UPDATE',[movie_no,cinema_no,date,time]);
    if(screens.length!==1)throw fail(409,'예매 가능한 상영 회차가 아닙니다.');
@@ -25,7 +27,7 @@ function createBookingRouter(db){
    const names=seats.map(s=>s.seat_name).join(',');
    if(names.length>100||new Set(seats.map(s=>s.seat_name)).size!==ids.length)throw fail(409,'좌석 정보를 확인해 주세요.');
    const total=price*ids.length;
-   const [ticket]=await conn.execute('INSERT INTO ticket (ticket_total_price,ticket_date,ticket_time,ticket_user_no,ticket_movie_no,ticket_seat,ti_se_cinema_no,ticket_cnt) VALUES (?,?,?,?,?,?,?,?)',[total,date,time,req.identity.user_no,movie_no,names,cinema_no,ids.length]);
+   const [ticket]=await conn.execute("INSERT INTO ticket (ticket_total_price,ticket_date,ticket_time,ticket_user_no,ticket_movie_no,ticket_seat,ti_se_cinema_no,ticket_cnt,booking_status,expires_at) VALUES (?,?,?,?,?,?,?,?,'HOLD',LEAST(DATE_ADD(UTC_TIMESTAMP(),INTERVAL 10 MINUTE),DATE_SUB(TIMESTAMP(?,?),INTERVAL 9 HOUR)))",[total,date,time,req.identity.user_no,movie_no,names,cinema_no,ids.length,date,time]);
    for(const id of ids)await conn.execute('INSERT INTO booking_seat (seat_no,ticket_no,screen_no) VALUES (?,?,?)',[id,ticket.insertId,screen]);
    const [updated]=await conn.execute('UPDATE seat SET seat_reserve=0 WHERE seat_screen_no=? AND seat_reserve=1 AND seat_no IN ('+marks+')',[screen,...ids]);
    if(updated.affectedRows!==ids.length)throw fail(409,'좌석 예약 충돌');
@@ -40,10 +42,19 @@ function createBookingRouter(db){
  router.get('/payment/:ticket_no',auth,async(req,res)=>{
   try{
    const id=Number(req.params.ticket_no);if(!positive(id))return res.sendStatus(400);
-   const [rows]=await pool.execute('SELECT t.ticket_no,t.ticket_total_price,t.ticket_date,t.ticket_time,t.ticket_cnt,t.ticket_movie_no,t.ticket_seat,t.ti_se_cinema_no,t.ticket_user_no,m.movie_title,u.user_name,u.user_phone FROM ticket t JOIN movie m ON m.movie_no=t.ticket_movie_no JOIN user u ON u.user_no=t.ticket_user_no WHERE t.ticket_no=? AND t.ticket_user_no=?',[id,req.identity.user_no]);
+   await transition(pool,id,req.identity.user_no,'expire');
+   const [rows]=await pool.execute("SELECT t.booking_status,DATE_FORMAT(t.expires_at,'%Y-%m-%dT%H:%i:%sZ') AS expires_at,t.ticket_no,t.ticket_total_price,t.ticket_date,t.ticket_time,t.ticket_cnt,t.ticket_movie_no,t.ticket_seat,t.ti_se_cinema_no,t.ticket_user_no,m.movie_title,u.user_name,u.user_phone FROM ticket t JOIN movie m ON m.movie_no=t.ticket_movie_no JOIN user u ON u.user_no=t.ticket_user_no WHERE t.ticket_no=? AND t.ticket_user_no=?",[id,req.identity.user_no]);
    if(!rows.length)return res.status(404).json({code:404,message:'티켓을 찾을 수 없습니다.'});
    res.json(rows);
   }catch{res.status(500).json({code:500,message:'티켓 조회 오류'});}
+ });
+ for(const action of ['pay','cancel'])router.post('/booking/:ticket_no/'+action,auth,async(req,res)=>{
+  try{
+   const id=Number(req.params.ticket_no);
+   if(!positive(id))return res.status(400).json({code:400,message:'예약 번호 오류'});
+   const result=await transition(pool,id,req.identity.user_no,action);
+   res.status(result.code).json(result);
+  }catch{res.status(500).json({code:500,message:'예약 처리 오류'});}
  });
  return router;
 }

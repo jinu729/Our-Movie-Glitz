@@ -60,6 +60,10 @@ app.use('/store', storeRouter);
   
 
 
+// Sweep persisted holds; no client-side page exit can release a paid seat.
+let sweeping=false;
+const sweep=async()=>{if(sweeping)return;sweeping=true;try{await require('./booking/lifecycle').expireDue(db.promise());}catch{console.error('Booking expiry sweep failed');}finally{sweeping=false;}};
+setInterval(sweep,30000).unref();
 app.listen(3000, function() {
     console.log('Server Running at http://localhost:3000');
 });

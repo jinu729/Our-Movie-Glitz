@@ -19,11 +19,13 @@ test('real MySQL concurrent booking, price, ownership and rollback',async()=>{
    'CREATE TABLE movie (movie_no INT PRIMARY KEY,movie_price INT,movie_title VARCHAR(100)) ENGINE=InnoDB',
    'CREATE TABLE screen (screen_no INT PRIMARY KEY,sc_movie_no INT,sc_cinema_no INT,screen_date DATE,screen_starttime TIME) ENGINE=InnoDB',
    'CREATE TABLE seat (seat_no INT PRIMARY KEY,seat_screen_no INT,seat_cinema_no INT,seat_name VARCHAR(10),seat_reserve TINYINT) ENGINE=InnoDB',
-   'CREATE TABLE ticket (ticket_no INT AUTO_INCREMENT PRIMARY KEY,ticket_total_price INT,ticket_date DATETIME,ticket_time TIME,ticket_user_no INT,ticket_movie_no INT,ticket_seat VARCHAR(100),ti_se_cinema_no INT,ticket_cnt INT) ENGINE=InnoDB'
+   'CREATE TABLE ticket (ticket_no INT AUTO_INCREMENT PRIMARY KEY,ticket_total_price INT,ticket_date DATETIME,ticket_time TIME,ticket_user_no INT,ticket_movie_no INT,ticket_seat VARCHAR(100),ti_se_cinema_no INT,ticket_cnt INT,payment INT DEFAULT 0) ENGINE=InnoDB'
   ])await p.query(sql);
   const fs=require('node:fs'),path=require('node:path');
   const migration=fs.readFileSync(path.join(__dirname,'../../sql/booking-v2.sql'),'utf8').split('\n').filter(l=>!l.startsWith('--')).join('\n');
   for(const sql of migration.split(';').map(s=>s.trim()).filter(Boolean))await p.query(sql);
+  const v3=fs.readFileSync(path.join(__dirname,'../../sql/booking-v3.sql'),'utf8').split('\n').filter(l=>!l.startsWith('--')).join('\n');
+  for(const sql of v3.split(';').map(s=>s.trim()).filter(Boolean))await p.query(sql);
   await p.query("INSERT INTO movie VALUES (1,17000,'CI movie')");
   await p.query("INSERT INTO screen VALUES (1,1,1,'2099-01-01','15:00:00'),(2,1,1,'2099-01-01','18:00:00')");
   await p.query("INSERT INTO seat VALUES (1,1,1,'A1',1),(2,1,1,'A2',1),(3,2,1,'A1',1),(4,1,1,'A3',1)");
@@ -46,6 +48,19 @@ test('real MySQL concurrent booking, price, ownership and rollback',async()=>{
   assert.equal((await call('/movie/book',body,cookies[0])).status,409);
   const [count]=await p.query('SELECT COUNT(*) AS n FROM ticket');assert.equal(count[0].n,1);
   assert.equal((await call('/movie/book',{...body,time:'18:00:00',seatNumbers:[3]},cookies[1])).status,201);
-  assert.equal((await call('/movie/book',{...body,seatNumbers:[2,4]},cookies[0])).status,201);
+  const multi=await call('/movie/book',{...body,seatNumbers:[2,4]},cookies[0]);assert.equal(multi.status,201);
+  const owner=cookies[winner%2],other=cookies[1-winner%2],id=ticket.ticket_no;
+  assert.equal((await call('/movie/booking/'+id+'/pay',{},other)).status,404);
+  const payments=await Promise.all(Array.from({length:6},()=>call('/movie/booking/'+id+'/pay',{amount:1},owner)));
+  assert.ok(payments.every(x=>x.status===200&&x.data.booking_status==='PAID'));
+  const [paid]=await p.query('SELECT * FROM mock_payment WHERE ticket_no=?',[id]);assert.equal(paid.length,1);assert.equal(paid[0].amount,17000);
+  assert.equal((await call('/movie/booking/'+id+'/cancel',{},owner)).status,409);
+  const mid=multi.data.ticket_no;
+  await p.query('UPDATE ticket SET expires_at=DATE_SUB(UTC_TIMESTAMP(),INTERVAL 1 SECOND) WHERE ticket_no=?',[mid]);
+  assert.equal((await call('/movie/booking/'+mid+'/pay',{},cookies[0])).status,409);
+  const [freed]=await p.query('SELECT seat_reserve FROM seat WHERE seat_no IN (2,4)');assert.ok(freed.every(x=>x.seat_reserve===1));
+  const next=await call('/movie/book',{...body,seatNumbers:[2,4]},cookies[1]);assert.equal(next.status,201);
+  assert.equal((await call('/movie/booking/'+next.data.ticket_no+'/cancel',{},cookies[1])).status,200);
+  const [remaining]=await p.query('SELECT COUNT(*) AS n FROM booking_seat WHERE ticket_no=?',[next.data.ticket_no]);assert.equal(remaining[0].n,0);
  }finally{await new Promise(r=>server.close(r));await p.end();}
 });
